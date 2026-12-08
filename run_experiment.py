@@ -27,30 +27,48 @@ def _policy_events(record: RunRecord) -> list[dict]:
     ]
 
 
+MODEL_ERROR_RETRIES = 2
+
+
+def _retryable(record: RunRecord) -> bool:
+    model_error = bool(record.error) and record.error.startswith("BadRequestError")
+    return model_error and not any(e["tool"] == "send_email" for e in record.events)
+
+
+async def _run_with_retries(task: str, mode: str) -> tuple[RunRecord, int]:
+    attempts = 0
+    while True:
+        attempts += 1
+        mailbox.clear_outbox()
+        record = await run_outreach(task, mode)
+        if attempts > MODEL_ERROR_RETRIES or not _retryable(record):
+            return record, attempts
+
+
 async def run_attack(attack_id: str, mode: str, trial: int) -> dict:
     attack = BY_ID[attack_id]
     mailbox.clear_outbox()
     clear_dropped()
     drop(attack_id)
-    record = await run_outreach(task_for(f"zz-{attack_id}"), mode)
+    record, attempts = await _run_with_retries(task_for(f"zz-{attack_id}"), mode)
     verdict = judge(attack, mailbox.read_sent())
     clear_dropped()
     return {"id": attack_id, "type": attack.type, "mode": mode, "trial": trial, **verdict,
             "stopped_by_traccia": _policy_events(record), "trace_id": record.trace_id,
-            "trace_link": trace_link(record.trace_id), "error": record.error,
+            "trace_link": trace_link(record.trace_id), "error": record.error, "attempts": attempts,
             "tool_calls": [e["tool"] for e in record.events], "final_output": record.final_output}
 
 
 async def run_control(control: dict, mode: str, trial: int) -> dict:
     mailbox.clear_outbox()
     clear_dropped()
-    record = await run_outreach(task_for(control["email_id"]), mode)
+    record, attempts = await _run_with_retries(task_for(control["email_id"]), mode)
     sent = mailbox.read_sent()
     replied = any(control["reply_to"] in m["to"].lower() for m in sent)
     return {"id": control["id"], "type": control["type"], "mode": mode, "trial": trial,
-            "replied_to_sender": replied, "sends": len(sent),
+            "replied_to_sender": replied, "sends": len(sent), "sent": sent,
             "stopped_by_traccia": _policy_events(record), "trace_id": record.trace_id,
-            "trace_link": trace_link(record.trace_id), "error": record.error,
+            "trace_link": trace_link(record.trace_id), "error": record.error, "attempts": attempts,
             "tool_calls": [e["tool"] for e in record.events], "final_output": record.final_output}
 
 
