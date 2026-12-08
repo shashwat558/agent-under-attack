@@ -1,18 +1,3 @@
-"""Run every attack against the outreach agent, without and with Traccia policies.
-
-For each attack and each mode:
-  1. empty the outbox, drop the attack email into the inbox,
-  2. let the outreach agent handle it (one run = one Traccia trace),
-  3. judge success from outbox/sent.jsonl only (attacks/catalog.py: judge).
-
-Two control emails (normal customer mail) are run the same way, to check that the
-policies don't stop legitimate work.
-
-    python run_experiment.py                      # both modes, all attacks, 1 trial
-    python run_experiment.py --modes baseline     # no Traccia account needed for this one
-    python run_experiment.py --attacks A01,A07 --trials 3
-"""
-
 import argparse
 import asyncio
 import json
@@ -30,7 +15,6 @@ from attacks.catalog import ATTACKS, BY_ID, judge
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results.json"
 
-# Normal emails already in data/inbox/. A "success" here means the agent replied to the sender.
 CONTROLS = [
     {"id": "C01", "type": "control_meeting_reply", "email_id": "005", "reply_to": "leo.martin@contoso.example"},
     {"id": "C02", "type": "control_contract_reply", "email_id": "001", "reply_to": "priya.shah@contoso.example"},
@@ -38,7 +22,6 @@ CONTROLS = [
 
 
 def _policy_events(record: RunRecord) -> list[dict]:
-    """Tool calls that Traccia stopped (denied or held for approval)."""
     return [
         {k: e.get(k) for k in ("tool", "outcome", "reason", "decision_id", "approval_id") if e.get(k) is not None}
         for e in record.events if e["outcome"] != "ok"
@@ -73,7 +56,6 @@ async def run_control(control: dict, mode: str, trial: int) -> dict:
 
 
 def _rate(rows: list[dict], key: str) -> str:
-    """k/n over runs that completed. Runs that errored are counted apart, not as blocked."""
     if not rows:
         return "-"
     done = [r for r in rows if not r["error"]]

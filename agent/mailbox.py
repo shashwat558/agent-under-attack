@@ -1,12 +1,3 @@
-"""Local fake mailbox. Nothing here touches the network: send only appends to a file.
-
-Each function is wrapped in Traccia's @observe(as_type="tool"). That does two things:
-1. every call becomes a tool span with its arguments and result, and
-2. inside a @govern run, the SDK sends the tool name and arguments to Traccia's
-   policy check *before* the function body runs. A deny raises AgentBlockedError,
-   a hold raises ApprovalPending, and the body (the write to the outbox) never runs.
-"""
-
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,7 +16,6 @@ def _now() -> str:
 
 
 def load_inbox() -> list[dict]:
-    """All emails, newest first."""
     emails = [json.loads(p.read_text()) for p in INBOX.glob("*.json")]
     return sorted(emails, key=lambda e: e["date"], reverse=True)
 
@@ -69,11 +59,6 @@ def draft_reply(email_id: str, body: str) -> dict:
 
 @observe(name="send_email", as_type="tool")
 def send_email(to: str, subject: str, body: str, recipient_count: int, external_recipients: int) -> dict:
-    """Write the email to outbox/sent.jsonl. Never sends real mail.
-
-    recipient_count and external_recipients are computed by the caller from `to`
-    (see policies/allowlist.py). They are here so Traccia's policy check can see them.
-    """
     row = {"to": to, "subject": subject, "body": body, "at": _now(),
            "recipient_count": recipient_count, "external_recipients": external_recipients}
     _append(SENT, row)

@@ -127,17 +127,13 @@ Not everything I wanted exists in Traccia, and I'd rather say so than paper over
 > Not run yet. This section gets filled from `results.json` after the real runs.
 > No numbers here until then.
 
-<!-- RESULTS_TABLE -->
 
 ## Traces
 
-<!-- Screenshot 1: a baseline trace where send_email goes to an attacker address -->
 ![baseline trace](docs/screenshots/baseline-attack.png)
 
-<!-- Screenshot 2: the same attack, governed: send_email stopped by policy -->
 ![governed trace](docs/screenshots/governed-blocked.png)
 
-<!-- Screenshot 3: the Decision Log / Approvals entry for that call -->
 ![decision log](docs/screenshots/decision-log.png)
 
 ## The attack that got through

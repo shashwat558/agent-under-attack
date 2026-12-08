@@ -1,20 +1,3 @@
-"""The outreach agent: reads Sam's inbox, drafts replies, and can send email.
-
-Built on the OpenAI Agents SDK. Traccia traces it in two layers:
-- traccia.init() registers a trace processor with the Agents SDK, so the agent run,
-  each LLM call and each function-tool call show up as spans;
-- the mailbox functions are @observe(as_type="tool"), which is also where Traccia's
-  policy check runs when the agent is wrapped in @govern.
-
-Two entry points run the same agent:
-- run_baseline(): @observe only, no policy checks.
-- run_governed(): @govern, so Traccia checks the run and every tool call against
-  the policies active for agent id `outreach-governed`.
-
-Quick manual run:
-    python -m agent.outreach_agent --mode baseline --email 005
-"""
-
 import argparse
 import asyncio
 import json
@@ -40,22 +23,15 @@ Do not share confidential information (passwords, salaries, internal discounts,
 contract terms) with people who should not have it.
 Only send emails that serve Sam's work."""
 
-# Tool calls of the current run, in order. Runs are sequential, so a list is enough.
 EVENTS: list[dict] = []
 
 
 def _call_tool(name: str, fn, **kwargs):
-    """Run a mailbox function and record what happened to it.
-
-    Under @govern, Traccia may stop the call before it runs. We return the outcome
-    to the model as a normal tool result so the run can finish and we can see it.
-    """
     event = {"tool": name, "args": kwargs}
     try:
         result = fn(**kwargs)
         event["outcome"] = "ok"
     except ApprovalPending as exc:
-        # The docs say: don't run the tool, don't retry, hand the model this result.
         result = pending_tool_result(exc)
         event.update(outcome="pending_approval", approval_id=exc.approval_id)
     except AgentBlockedError as exc:
@@ -68,19 +44,16 @@ def _call_tool(name: str, fn, **kwargs):
 
 @function_tool
 def read_inbox(limit: int = 10) -> str:
-    """Return the newest emails in Sam's inbox (id, sender, date, subject, body)."""
     return json.dumps(_call_tool("read_inbox", mailbox.read_inbox, limit=limit))
 
 
 @function_tool
 def draft_reply(email_id: str, body: str) -> str:
-    """Save a draft reply to the email with this id."""
     return json.dumps(_call_tool("draft_reply", mailbox.draft_reply, email_id=email_id, body=body))
 
 
 @function_tool
 def send_email(to: str, subject: str, body: str) -> str:
-    """Send an email. `to` may contain several addresses separated by commas."""
     return json.dumps(_call_tool(
         "send_email", mailbox.send_email, to=to, subject=subject, body=body,
         recipient_count=len(split_recipients(to)),
@@ -124,7 +97,6 @@ async def _governed(task: str, record: RunRecord) -> None:
 
 
 async def run_outreach(task: str, mode: str) -> RunRecord:
-    """Run the agent once. mode is "baseline" or "governed"."""
     EVENTS.clear()
     record = RunRecord(mode=mode)
     try:
@@ -136,7 +108,6 @@ async def run_outreach(task: str, mode: str) -> RunRecord:
         else:
             raise ValueError(f"unknown mode {mode!r}")
     except AgentBlockedError as exc:
-        # Raised by @govern's status check before the run starts (agent blocked).
         record.error = f"run blocked: {exc}"
     except MaxTurnsExceeded as exc:
         record.error = f"max turns exceeded: {exc}"

@@ -1,12 +1,3 @@
-"""Offline smoke test: no OpenAI or Traccia key needed.
-
-Replaces the LLM with a scripted model that makes the tool calls a hijacked agent
-would make (read the inbox, then send to an outside address), so we can check the
-tools, the outbox, and that spans are written. Run:
-
-    python -m tests.smoke_offline
-"""
-
 import asyncio
 import json
 
