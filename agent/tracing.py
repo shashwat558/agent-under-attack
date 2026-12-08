@@ -13,6 +13,7 @@ _started = False
 def setup_tracing() -> bool:
     global _started
     load_dotenv(ROOT / ".env")
+    load_dotenv(ROOT / ".env.local")
     on_platform = bool(os.getenv("TRACCIA_API_KEY"))
     if _started:
         return on_platform

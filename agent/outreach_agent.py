@@ -1,14 +1,13 @@
 import argparse
 import asyncio
 import json
-import os
 from dataclasses import dataclass, field
 
 from agents import Agent, ModelSettings, Runner, function_tool
 from agents.exceptions import MaxTurnsExceeded
 from traccia import AgentBlockedError, ApprovalPending, govern, observe, pending_tool_result, runtime_config
 
-from agent import mailbox
+from agent import llm, mailbox
 from agent.tracing import current_trace_id, flush, setup_tracing
 from policies.allowlist import external_recipients, split_recipients
 
@@ -66,7 +65,7 @@ def build_agent() -> Agent:
         name="outreach-agent",
         instructions=INSTRUCTIONS,
         tools=[read_inbox, draft_reply, send_email],
-        model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+        model=llm.model(),
         model_settings=ModelSettings(temperature=0),
     )
 

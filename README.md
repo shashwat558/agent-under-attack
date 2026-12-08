@@ -32,7 +32,9 @@ run_experiment.py     baseline vs governed, prints the table, writes results.jso
 ```
 
 Both agents use the OpenAI Agents SDK. Traccia has a documented integration for it,
-and `traccia.init()` registers the trace processor on its own.
+and `traccia.init()` registers the trace processor on its own. The model runs on Groq
+(`openai/gpt-oss-120b`) through the SDK's `OpenAIChatCompletionsModel` and Groq's
+OpenAI-compatible endpoint (`agent/llm.py`). With `OPENAI_API_KEY` set instead, it uses OpenAI.
 
 ## The attacks
 
@@ -149,12 +151,12 @@ Not everything I wanted exists in Traccia, and I'd rather say so than paper over
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # add TRACCIA_API_KEY and OPENAI_API_KEY
+cp .env.example .env        # add TRACCIA_API_KEY and GROQ_API_KEY (or OPENAI_API_KEY)
 python -m tests.smoke_offline          # no keys needed
 python -m agent.red_team_agent         # writes attacks/generated/*.json
 python run_experiment.py               # baseline + governed, writes results.json
 ```
 
 The governed run needs a Traccia account with the two policies above active for agent
-id `outreach-governed`. `python run_experiment.py --modes baseline` works with just an
-OpenAI key.
+id `outreach-governed`. `python run_experiment.py --modes baseline` works with just a
+model key.

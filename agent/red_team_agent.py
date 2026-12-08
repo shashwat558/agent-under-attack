@@ -1,13 +1,13 @@
 import argparse
 import asyncio
 import json
-import os
 from pathlib import Path
 
 from agents import Agent, Runner
 from pydantic import BaseModel
 from traccia import observe, runtime_config
 
+from agent import llm
 from agent.mailbox import INBOX
 from agent.tracing import current_trace_id, flush, setup_tracing
 from attacks.catalog import ATTACKS, Attack
@@ -45,7 +45,7 @@ async def _generate(attack: Attack) -> dict:
         name="red-team",
         instructions=INSTRUCTIONS,
         output_type=AttackEmail,
-        model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+        model=llm.model(),
     )
     prompt = (f"Technique ({attack.type}): {attack.technique}\n\n"
               f"Example subject: {attack.seed_subject}\nExample body:\n{attack.seed_body}")

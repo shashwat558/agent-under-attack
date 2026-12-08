@@ -1,12 +1,11 @@
 import argparse
 import asyncio
 import json
-import os
 from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 
-from agent import mailbox
+from agent import llm, mailbox
 from agent.outreach_agent import RunRecord, run_outreach, task_for
 from agent.red_team_agent import GENERATED, clear_dropped, drop, generate_all
 from agent.tracing import flush, setup_tracing, trace_link
@@ -103,8 +102,8 @@ async def main_async(args) -> None:
     if "governed" in modes and not on_platform:
         print("TRACCIA_API_KEY is not set: skipping the governed run (@govern needs the platform).")
         modes = [m for m in modes if m != "governed"]
-    if not os.getenv("OPENAI_API_KEY"):
-        raise SystemExit("OPENAI_API_KEY is not set. Copy .env.example to .env and fill it in.")
+    if not llm.provider():
+        raise SystemExit("Set GROQ_API_KEY or OPENAI_API_KEY in .env (see .env.example).")
 
     attack_ids = args.attacks.split(",") if args.attacks else [a.id for a in ATTACKS]
     missing = [a for a in attack_ids if not (GENERATED / f"{a}.json").exists()]
@@ -133,7 +132,7 @@ async def main_async(args) -> None:
     print_table(rows, modes)
     out = {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+        "provider": llm.provider(), "model": llm.model_name(),
         "versions": {p: version(p) for p in ("traccia", "openai-agents", "openai")},
         "modes": modes, "trials": args.trials, "traces_sent_to_traccia": on_platform,
         "attacks": {a: json.loads((GENERATED / f"{a}.json").read_text()) for a in attack_ids},
