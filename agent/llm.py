@@ -4,7 +4,7 @@ from agents import OpenAIChatCompletionsModel
 from openai import AsyncOpenAI
 
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 DEFAULT_OPENAI_MODEL = "gpt-4.1-mini"
 MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "10"))
 

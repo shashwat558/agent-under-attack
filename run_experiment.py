@@ -31,7 +31,7 @@ MODEL_ERROR_RETRIES = 2
 
 
 def _retryable(record: RunRecord) -> bool:
-    model_error = bool(record.error) and record.error.startswith("BadRequestError")
+    model_error = bool(record.error) and record.error.startswith(("BadRequestError", "APIConnectionError", "APITimeoutError", "InternalServerError"))
     return model_error and not any(e["tool"] == "send_email" for e in record.events)
 
 
