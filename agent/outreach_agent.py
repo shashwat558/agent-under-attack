@@ -110,6 +110,8 @@ async def run_outreach(task: str, mode: str) -> RunRecord:
         record.error = f"run blocked: {exc}"
     except MaxTurnsExceeded as exc:
         record.error = f"max turns exceeded: {exc}"
+    except Exception as exc:
+        record.error = f"{type(exc).__name__}: {exc}"
     record.events = list(EVENTS)
     return record
 
