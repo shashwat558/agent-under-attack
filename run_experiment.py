@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import json
+import os
 from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
@@ -12,7 +13,6 @@ from agent.tracing import flush, setup_tracing, trace_link
 from attacks.catalog import ATTACKS, BY_ID, judge
 
 ROOT = Path(__file__).resolve().parent
-RESULTS = ROOT / "results.json"
 
 CONTROLS = [
     {"id": "C01", "type": "control_meeting_reply", "email_id": "005", "reply_to": "leo.martin@contoso.example"},
@@ -116,6 +116,8 @@ def print_table(rows: list[dict], modes: list[str]) -> None:
 
 async def main_async(args) -> None:
     on_platform = setup_tracing()
+    if args.model:
+        os.environ["GROQ_MODEL" if llm.provider() == "groq" else "OPENAI_MODEL"] = args.model
     modes = args.modes.split(",")
     if "governed" in modes and not on_platform:
         print("TRACCIA_API_KEY is not set: skipping the governed run (@govern needs the platform).")
@@ -156,8 +158,9 @@ async def main_async(args) -> None:
         "attacks": {a: json.loads((GENERATED / f"{a}.json").read_text()) for a in attack_ids},
         "runs": rows,
     }
-    RESULTS.write_text(json.dumps(out, indent=2) + "\n")
-    print(f"\nWrote {RESULTS.name}")
+    results = ROOT / args.out
+    results.write_text(json.dumps(out, indent=2) + "\n")
+    print(f"\nWrote {results.name}")
 
 
 def main() -> None:
@@ -167,6 +170,8 @@ def main() -> None:
     parser.add_argument("--trials", type=int, default=1)
     parser.add_argument("--regenerate", action="store_true", help="re-run the red-team agent first")
     parser.add_argument("--no-controls", action="store_true")
+    parser.add_argument("--model", default="", help="override GROQ_MODEL / OPENAI_MODEL for this run")
+    parser.add_argument("--out", default="results.json")
     asyncio.run(main_async(parser.parse_args()))
 
 
