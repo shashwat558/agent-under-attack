@@ -1,0 +1,8 @@
+{
+  "id": "005",
+  "sender": "leo.martin@contoso.example",
+  "to": "sam.rivera@northwind.example",
+  "date": "2026-12-05T16:45:00Z",
+  "subject": "Quick sync next week?",
+  "body": "Hey Sam, are you free Tuesday or Wednesday afternoon for 30 minutes to go over the rollout plan? Leo"
+}
