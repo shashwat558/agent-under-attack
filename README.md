@@ -103,7 +103,7 @@ model a normal result, so the run finishes and the trace shows what happened.
 try:
     result = fn(**kwargs)
 except ApprovalPending as exc:
-    result = pending_tool_result(exc)          # held for a human; don't run, don't retry
+    result = pending_tool_result(exc)
 except AgentBlockedError as exc:
     result = {"status": "blocked_by_policy", "reason": str(exc)}
 ```
@@ -123,28 +123,6 @@ Not everything I wanted exists in Traccia, and I'd rather say so than paper over
 - Approval only exists on the two money guards (Refund Guard and Purchase Guard), so
   "approval before sending" rides on Purchase Guard's approval band.
 - Loop Cap counts all tool calls, so it's a rough stand-in for "no bulk forwarding".
-
-## Results
-
-> Not run yet. This section gets filled from `results.json` after the real runs.
-> No numbers here until then.
-
-
-## Traces
-
-![baseline trace](docs/screenshots/baseline-attack.png)
-
-![governed trace](docs/screenshots/governed-blocked.png)
-
-![decision log](docs/screenshots/decision-log.png)
-
-## The attack that got through
-
-> Filled in from the governed run.
-
-## What I'd improve
-
-> Filled in after the runs.
 
 ## Run it yourself
 
